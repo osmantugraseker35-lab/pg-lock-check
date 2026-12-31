@@ -1,5 +1,7 @@
 export interface Statement {
   text: string;
+  /** Metindeki yeri. */
+  start: number;
   /** Dosyadaki satırı, 1'den başlar. */
   line: number;
   /** Hemen önündeki açıklama satırları. */
@@ -28,7 +30,7 @@ export function split(sql: string): Statement[] {
   let heads: string[] = [];
 
   const finish = (): void => {
-    if (start >= 0) statements.push({ text: sql.slice(start, end), line: lineAt(start), comment });
+    if (start >= 0) statements.push({ text: sql.slice(start, end), start, line: lineAt(start), comment });
     [start, end, comment, parens, blocks, heads] = [-1, -1, '', 0, 0, []];
   };
   const take = (length: number): void => {

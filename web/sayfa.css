@@ -1,0 +1,340 @@
+@import '@fontsource/overpass/latin-400.css';
+@import '@fontsource/overpass/latin-ext-400.css';
+@import '@fontsource/overpass/latin-700.css';
+@import '@fontsource/overpass/latin-ext-700.css';
+@import '@fontsource/overpass-mono/latin-400.css';
+@import '@fontsource/overpass-mono/latin-ext-400.css';
+
+/* Yol çalışması: asfalt, şerit çizgisi, turuncu beyaz bariyer. Overpass, yol tabelalarının yazı tipinden türemiş. */
+:root {
+  color-scheme: light dark;
+  --zemin: light-dark(#e7e9e8, #17191b);
+  --levha: light-dark(#fbfcfb, #212528);
+  --yazi: light-dark(#1a1d1f, #eceeec);
+  --soluk: light-dark(#50585c, #aab2b4);
+  --cizgi: light-dark(#8c9599, #5d666b);
+  --asfalt: light-dark(#555d62, #394046);
+  --bariyer: #d93f0b;
+  --uyari: light-dark(#a92f05, #ff9468);
+  font: 400 1.0625rem/1.5 Overpass, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--zemin);
+  color: var(--yazi);
+}
+
+header,
+main {
+  max-width: 88rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+
+header {
+  padding-block: 1.5rem 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+header p {
+  max-width: 68ch;
+  margin-block: 0.4rem;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--uyari);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--bariyer);
+  color: #fff;
+}
+
+main {
+  display: grid;
+  gap: 2rem;
+  padding-block-end: 4rem;
+}
+
+form {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+form > label:not(.tek) {
+  margin-block-start: 0.75rem;
+}
+
+label {
+  font-weight: 700;
+}
+
+.alan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+select,
+textarea,
+button {
+  border: 1px solid var(--cizgi);
+  border-radius: 3px;
+  background: var(--levha);
+  color: inherit;
+  font: inherit;
+}
+
+select,
+button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.8rem;
+}
+
+select {
+  flex: 1 1 14rem;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: 400 1rem/1.5 'Overpass Mono', Consolas, monospace;
+  resize: vertical;
+}
+
+.tek {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  font-weight: 400;
+}
+
+.tek input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--bariyer);
+}
+
+button {
+  justify-self: start;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--yazi);
+  color: var(--zemin);
+}
+
+section {
+  min-width: 0;
+}
+
+#durum {
+  max-width: 68ch;
+  margin-block: 0.25rem 1rem;
+}
+
+progress {
+  width: min(24rem, 100%);
+  accent-color: var(--bariyer);
+}
+
+.kaydir {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead th {
+  padding: 0 0.5rem 0.4rem;
+  vertical-align: bottom;
+}
+
+thead th:not(.komut) {
+  width: 8rem;
+  min-width: 8rem;
+}
+
+.komut {
+  padding-inline: 0 1.25rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.tablo {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.yonler {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: var(--soluk);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+tbody tr:not(.son) > .komut {
+  padding-block: 0.9rem;
+  border-block-start: 1px solid var(--cizgi);
+  font-weight: 400;
+}
+
+pre {
+  margin: 0;
+  font: 400 0.95rem/1.5 'Overpass Mono', Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.son .komut {
+  padding-block: 0.35rem 1.1rem;
+  color: var(--soluk);
+  font: 400 0.875rem/1.5 'Overpass Mono', Consolas, monospace;
+}
+
+/* Hücrenin içi iki şerit, ortada kesik çizgi. Yanlarda asfaltın dışında boşluk kalır. */
+.yol {
+  position: relative;
+  min-height: 2.5rem;
+  padding: 0;
+  border-inline: 0.5rem solid var(--zemin);
+  background:
+    repeating-linear-gradient(#f2f3ee 0 0.75rem, transparent 0.75rem 1.5rem) center / 3px 100% no-repeat,
+    var(--asfalt);
+}
+
+.bariyer {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, var(--bariyer) 0 0.7rem, #fff 0.7rem 1.4rem);
+}
+
+.bariyer.yazma {
+  inset-inline-start: 50%;
+}
+
+.gizli {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bulgu {
+  max-width: 68ch;
+  margin-block-start: 0.9rem;
+}
+
+.bulgu h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.dur h3 {
+  color: var(--uyari);
+}
+
+.bulgu p {
+  margin-block: 0.2rem;
+}
+
+.oneri {
+  margin-block: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--levha);
+}
+
+.anahtar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.anahtar li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.anahtar .yol {
+  display: block;
+  width: 3.5rem;
+  min-height: 0;
+  height: 2rem;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (min-width: 64rem) {
+  main {
+    grid-template-columns: minmax(20rem, 5fr) 8fr;
+    gap: 3rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  /* Dar ekranda başlıklar dikey yazılır, iki yol yan yana sığar. */
+  thead th:not(.komut) {
+    width: 3rem;
+    min-width: 3rem;
+    padding-inline: 0;
+  }
+
+  .tablo,
+  .yonler > span {
+    margin: auto auto 0;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+
+  .tablo {
+    max-height: 12rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .yol {
+    border-inline-width: 0.2rem;
+  }
+
+  .komut {
+    min-width: 13rem;
+    padding-inline-end: 0.75rem;
+  }
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>kilit: Postgres taşıması hangi tabloyu kapatır</title>
+    <meta name="description" content="Taşıma SQL'ini tarayıcıdaki gerçek bir Postgres'te çalıştırır, hangi tablonun ne zaman okunamaz ya da yazılamaz olduğunu gösterir." />
+    <meta name="theme-color" content="#e7e9e8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17191b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 4h16v7H0z' fill='%23fff'/%3E%3Cpath d='M0 11 7 4h4l-7 7zM8 11l7-7h1v3l-4 4zM0 4h3L0 7z' fill='%23d93f0b'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="sayfa.css" />
+  </head>
+  <body>
+    <header>
+      <h1>kilit</h1>
+      <p>Postgres taşıması çalışırken hangi tablo kapanır, ne zaman açılır? SQL, bu sekmenin içindeki gerçek bir Postgres'te çalışır. Hiçbir yere gönderilmez.</p>
+      <a href="https://github.com/osmantugraseker35-lab/kilit">Kaynak kodu ve komut satırı</a>
+    </header>
+    <main>
+      <form id="girdi">
+        <div class="alan">
+          <label for="ornek">Örnek</label>
+          <select id="ornek"></select>
+        </div>
+        <label for="tasima">Taşıma dosyası</label>
+        <textarea id="tasima" spellcheck="false" autocapitalize="off" rows="9"></textarea>
+        <label class="tek"><input type="checkbox" id="tek" checked /> Dosya tek işlemde çalışsın</label>
+        <label for="sema">Var olan şema</label>
+        <textarea id="sema" spellcheck="false" autocapitalize="off" rows="12"></textarea>
+        <button type="button" id="paylas">Bağlantısını kopyala</button>
+      </form>
+      <section aria-labelledby="baslik">
+        <h2 id="baslik">Yol durumu</h2>
+        <p id="durum" role="status">Postgres iniyor</p>
+        <progress id="indirme" max="1" value="0" aria-label="İndirilen"></progress>
+        <div id="cizelge" class="kaydir" tabindex="0" role="region" aria-labelledby="baslik" hidden></div>
+        <ul id="anahtar" class="anahtar" hidden>
+          <li><span class="yol"></span> Açık</li>
+          <li><span class="yol"><span class="bariyer yazma"></span></span> Okunur, yazılamaz</li>
+          <li><span class="yol"><span class="bariyer"></span></span> Okunamaz, yazılamaz</li>
+        </ul>
+      </section>
+    </main>
+    <noscript>Postgres tarayıcıda çalıştığı için JavaScript gerekiyor.</noscript>
+    <script type="module" src="sayfa.js"></script>
+  </body>
+</html>

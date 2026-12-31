@@ -1,14 +1,31 @@
 {
   "name": "kilit",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "type": "module",
+  "description": "Postgres taşımalarının hangi tabloyu ne süreyle kilitlediğini çalıştırarak bulur",
   "license": "MIT",
-  "author": "osmantugraseker35-lab",
+  "type": "module",
+  "bin": {
+    "kilit": "dist/cli.js"
+  },
+  "files": [
+    "dist/cli.js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "node build.ts",
+    "sayfa": "node build.ts --sayfa",
+    "test": "node --test",
+    "tip": "tsc"
+  },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4"
   },
   "devDependencies": {
+    "@fontsource/overpass": "^6.0.2",
+    "@fontsource/overpass-mono": "^6.0.2",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
