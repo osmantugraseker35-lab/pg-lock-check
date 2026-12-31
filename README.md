@@ -1,3 +1,17 @@
+# PG Lock Check
+
+Runs a Postgres migration and shows which table becomes unreadable or unwritable, and for how long. Postgres runs inside, so no server is needed and your SQL stays on your machine.
+
+**[Try it in the browser](https://osmantugraseker35-lab.github.io/pg-lock-check/)** · [Türkçe](#kilit)
+
+Windows: [download pg-lock-check.exe](https://github.com/osmantugraseker35-lab/pg-lock-check/releases/latest/download/pg-lock-check.exe). No installer, works offline, needs WebView2 (included in Windows 11). The file is unsigned, so Windows warns on first run. It checks GitHub for a new version at startup and updates itself.
+
+If you have an older `kilit.exe`, download `pg-lock-check.exe` once by hand: the old file cannot update itself. Your saved work is kept.
+
+The interface opens in English; the button next to the theme button switches to Turkish. Command line: `npx github:osmantugraseker35-lab/pg-lock-check migrations`. Its output is in Turkish.
+
+---
+
 # kilit
 
 Postgres taşıma dosyasının hangi tabloyu, ne zamana kadar kapattığını dosyayı çalıştırarak bulur. Postgres'i kendi içinde taşır ([PGlite](https://pglite.dev)), sunucu ya da Docker istemez.
@@ -11,6 +25,8 @@ Postgres taşıma dosyasının hangi tabloyu, ne zamana kadar kapattığını do
 ## İndir
 
 Windows için [pg-lock-check.exe](https://github.com/osmantugraseker35-lab/pg-lock-check/releases/latest/download/pg-lock-check.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
+
+Eski `kilit.exe` sende duruyorsa `pg-lock-check.exe` dosyasını bir kez elle indir; eskisi kendini güncelleyemez. Kayıtların durur.
 
 ## VS Code ve Visual Studio
 

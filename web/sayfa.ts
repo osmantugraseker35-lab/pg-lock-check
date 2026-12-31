@@ -1,10 +1,13 @@
 import type { Relation } from '../src/catalog.ts';
-import type { Finding } from '../src/judge.ts';
+import { type Finding, judge } from '../src/judge.ts';
 import { type Blocked, blocked } from '../src/locks.ts';
 import type { Step, Trace } from '../src/trace.ts';
 import type { Reply, Request } from './isci.ts';
 import { keeper } from './kayitlar.ts';
-import { SAMPLES, SCHEMA } from './ornekler.ts';
+import * as ornekler from './ornekler.ts';
+
+const english = document.documentElement.lang === 'en';
+const [SAMPLES, SCHEMA] = english ? [ornekler.SAMPLES_EN, ornekler.SCHEMA_EN] : [ornekler.SAMPLES, ornekler.SCHEMA];
 
 const find = <T extends HTMLElement>(id: string): T => document.querySelector<T>(`#${id}`)!;
 const [migration, schema, single, sample] = [find<HTMLTextAreaElement>('tasima'), find<HTMLTextAreaElement>('sema'), find<HTMLInputElement>('tek'), find<HTMLSelectElement>('ornek')];
@@ -29,7 +32,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 function start(): Worker {
   const made = new Worker(new URL('isci.js', import.meta.url), { type: 'module' });
   made.addEventListener('message', ({ data }: MessageEvent<Reply>) => receive(data));
-  made.addEventListener('error', () => receive({ kind: 'açılamadı', message: 'işçi yüklenemedi' }));
+  made.addEventListener('error', () => receive({ kind: 'açılamadı', message: t('işçi yüklenemedi') }));
   return made;
 }
 
@@ -45,7 +48,7 @@ function wait(): void {
   timer = setTimeout(() => {
     worker.terminate();
     ready = asked = false;
-    show(null, `SQL ${PATIENCE / 1000} saniyede bitmedi, durduruldu.`);
+    show(null, t('SQL {0} saniyede bitmedi, durduruldu.', PATIENCE / 1000));
     worker = start();
   }, PATIENCE);
 }
@@ -56,29 +59,33 @@ function receive(reply: Reply): void {
     if (progress.hidden) return;
     progress.max = reply.total;
     progress.value = reply.loaded;
-    const megabytes = (bytes: number): string => (bytes / 1e6).toLocaleString('tr', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    status.textContent = reply.loaded < reply.total ? `Postgres iniyor: ${megabytes(reply.loaded)} / ${megabytes(reply.total)} MB` : (document.documentElement.lang === "en" ? "Starting PostgreSQL" : 'Postgres açılıyor');
+    const megabytes = (bytes: number): string => (bytes / 1e6).toLocaleString(t('tr'), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    status.textContent = reply.loaded < reply.total ? t('Postgres iniyor: {0} / {1} MB', megabytes(reply.loaded), megabytes(reply.total)) : t('Postgres açılıyor');
   } else if (reply.kind === 'hazır') {
     ready = true;
     progress.hidden = true;
     if (asked) wait();
   } else if (reply.kind === 'açılamadı') {
     progress.hidden = true;
-    show(null, `Postgres açılamadı: ${reply.message}. Sayfayı yenileyip yeniden dene.`);
+    show(null, t('Postgres açılamadı: {0}. Sayfayı yenileyip yeniden dene.', reply.message));
   } else if (reply.id === latest) {
     clearTimeout(timer);
     asked = false;
-    if (reply.kind === 'şema-hatası') show(null, `Var olan şema kurulamadı. ${reply.message}`);
-    else show(reply, summary(reply.trace, reply.findings) + (reply.missing.length > 0 ? ` Bu sayfada bulunmayan eklenti atlandı: ${reply.missing.join(', ')}.` : ''));
+    if (reply.kind === 'şema-hatası') show(null, t('Var olan şema kurulamadı. {0}', reply.message));
+    else {
+      const findings = judge(reply.trace, t);
+      const skipped = reply.missing.length > 0 ? ` ${t('Bu sayfada bulunmayan eklenti atlandı: {0}.', reply.missing.join(', '))}` : '';
+      show({ trace: reply.trace, findings }, summary(reply.trace, findings) + skipped);
+    }
   }
 }
 
 function summary({ steps }: Trace, findings: Finding[]): string {
-  if (steps.length === 0) return (document.documentElement.lang === "en" ? "The migration file is empty." : 'Taşıma dosyası boş.');
-  if (steps.at(-1)!.error) return 'Dosya hata verdi, bu yüzden hiçbir değişikliği kalıcı olmaz.';
+  if (steps.length === 0) return t('Taşıma dosyası boş.');
+  if (steps.at(-1)!.error) return t('Dosya hata verdi, bu yüzden hiçbir değişikliği kalıcı olmaz.');
   const stops = findings.filter(({ level }) => level === 'dur').length;
-  if (stops > 0) return `${stops} komut tabloyu büyüklüğüyle uzayan bir süre kapatıyor ya da dolu tabloda hata veriyor.`;
-  return findings.length > 0 ? 'Uzun süren kapanma yok. Yine de bakılacak yerler var.' : (document.documentElement.lang === "en" ? "No long-running locks." : 'Uzun süren kapanma yok.');
+  if (stops > 0) return t('{0} komut tabloyu büyüklüğüyle uzayan bir süre kapatıyor ya da dolu tabloda hata veriyor.', stops);
+  return findings.length > 0 ? t('Uzun süren kapanma yok. Yine de bakılacak yerler var.') : t('Uzun süren kapanma yok.');
 }
 
 function show(result: { trace: Trace; findings: Finding[] } | null, message: string): void {
@@ -94,8 +101,8 @@ function draw(trace: Trace, findings: Finding[]): HTMLElement {
   for (const { held, work } of trace.steps) {
     for (const { table } of [...held.filter(({ mode }) => mode !== 'AccessShareLock'), ...work]) if (trace.before.relations.has(table.oid)) roads.set(table.oid, trace.before.relations.get(table.oid)!);
   }
-  const head = make('tr', '', make('th', 'komut', 'Komut'), ...[...roads.values()].map(({ name }) => {
-    const cell = make('th', '', make('span', 'tablo', name), make('span', 'yonler', make('span', '', 'okuma'), make('span', '', 'yazma')));
+  const head = make('tr', '', make('th', 'komut', t('Komut')), ...[...roads.values()].map(({ name }) => {
+    const cell = make('th', '', make('span', 'tablo', name), make('span', 'yonler', make('span', '', t('okuma')), make('span', '', t('yazma'))));
     cell.scope = 'col';
     return cell;
   }));
@@ -129,7 +136,7 @@ function draw(trace: Trace, findings: Finding[]): HTMLElement {
 }
 
 function road(closed: Blocked): HTMLTableCellElement {
-  const state = closed === 'okuma-yazma' ? 'okunamaz, yazılamaz' : closed ? 'okunur, yazılamaz' : 'açık';
+  const state = closed === 'okuma-yazma' ? t('okunamaz, yazılamaz') : closed ? t('okunur, yazılamaz') : t('açık');
   const cell = make('td', 'yol', make('span', 'gizli', state));
   if (closed) cell.append(make('span', closed === 'okuma-yazma' ? 'bariyer' : 'bariyer yazma'));
   return cell;
@@ -144,7 +151,7 @@ function describe(step: Step, findings: Finding[]): HTMLElement {
     if (fix?.steps.length) box.append(make('pre', 'oneri', fix.steps.join('\n')));
     if (fix?.note) box.append(make('p', '', fix.note));
     if (fix?.replaces) {
-      const button = make('button', '', (document.documentElement.lang === "en" ? "Replace with this" : 'Bununla değiştir'));
+      const button = make('button', '', t('Bununla değiştir'));
       button.type = 'button';
       button.addEventListener('click', () => replace(step, fix.steps));
       box.append(button);
@@ -199,7 +206,7 @@ const kept = keeper<Work>({
   key: 'kilit',
   extension: '.sql',
   accept: '.sql,.txt,text/plain',
-  suggest: document.documentElement.lang === 'en' ? 'migration' : 'taşıma',
+  suggest: t('taşıma'),
   current: () => ({ sql: migration.value, schema: schema.value, single: single.checked }),
   open: (work) => {
     [migration.value, schema.value, single.checked] = [work.sql, work.schema, work.single];
@@ -246,14 +253,32 @@ share.addEventListener('click', async () => {
   const label = share.textContent;
   try {
     await navigator.clipboard.writeText(location.href);
-    share.textContent = (document.documentElement.lang === "en" ? "Copied" : 'Kopyalandı');
+    share.textContent = t('Kopyalandı');
   } catch {
-    share.textContent = (document.documentElement.lang === "en" ? "Copy from the address bar" : 'Adres çubuğundan kopyala');
+    share.textContent = t('Adres çubuğundan kopyala');
   }
   setTimeout(() => (share.textContent = label), 2000);
 });
 
-if (location.hash.length > 1 && (await unpack(location.hash.slice(1)))) own();
+// Dil değişince sayfa yeniden açılır: yazılan kalır, el sürülmemiş örnek yeni dilde gelir.
+const KEPT = 'kilit-gecis';
+addEventListener('dil', () => {
+  const edited = sample.selectedIndex === SAMPLES.length - 1;
+  sessionStorage.setItem(KEPT, JSON.stringify(edited ? { sql: migration.value, schema: schema.value, single: single.checked } : { sample: sample.value }));
+});
+const before = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as (Partial<Work> & { sample?: string }) | null;
+sessionStorage.removeItem(KEPT);
+
+if (before) {
+  if (before.sample === undefined) {
+    [migration.value, schema.value, single.checked] = [before.sql!, before.schema!, before.single!];
+    own();
+  } else {
+    chosen = sample.value = before.sample;
+    [migration.value, schema.value] = [SAMPLES[Number(chosen)]![1], SCHEMA];
+    kept.forget();
+  }
+} else if (location.hash.length > 1 && (await unpack(location.hash.slice(1)))) own();
 else {
   [migration.value, schema.value] = [SAMPLES[0]![1], SCHEMA];
   kept.forget();

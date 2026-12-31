@@ -28,5 +28,5 @@ if (process.argv.includes('--sayfa')) {
     entryPoints: ['web/isci.ts'], outdir: output, bundle: true, splitting: true, chunkNames: 'parca-[hash]', minify: true, format: 'esm', target: 'es2022', platform: 'browser',
     external: ['node:*', 'fs', 'fs/promises', 'path', 'stream', 'stream/promises', 'util', 'zlib', 'crypto', 'url', 'module', 'ws'], define: { SIZES: JSON.stringify(sizes), EXTENSIONS: JSON.stringify(extensions) },
   });
-  copyFileSync('web/index.html', `${output}/index.html`);
+  for (const file of ['index.html', 'metin.js']) copyFileSync(`web/${file}`, `${output}/${file}`);
 }
