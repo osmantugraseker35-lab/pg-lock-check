@@ -199,7 +199,7 @@ const kept = keeper<Work>({
   key: 'kilit',
   extension: '.sql',
   accept: '.sql,.txt,text/plain',
-  suggest: 'taşıma',
+  suggest: document.documentElement.lang === 'en' ? 'migration' : 'taşıma',
   current: () => ({ sql: migration.value, schema: schema.value, single: single.checked }),
   open: (work) => {
     [migration.value, schema.value, single.checked] = [work.sql, work.schema, work.single];
