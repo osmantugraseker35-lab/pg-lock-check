@@ -2,7 +2,7 @@
 
 Postgres taşıma dosyasının hangi tabloyu, ne zamana kadar kapattığını dosyayı çalıştırarak bulur. Postgres'i kendi içinde taşır ([PGlite](https://pglite.dev)), sunucu ya da Docker istemez.
 
-**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/kilit/)**
+**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/pg-lock-check/)**
 
 ![Deneme sayfası: siparis tablosu yabancı anahtarda yazmaya, sütun eklenince okumaya da kapanıyor, indeks kurulurken kapalı kalıyor](docs/sayfa.png)
 
@@ -10,7 +10,7 @@ Postgres taşıma dosyasının hangi tabloyu, ne zamana kadar kapattığını do
 
 ## İndir
 
-Windows için [kilit.exe](https://github.com/osmantugraseker35-lab/kilit/releases/latest/download/kilit.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
+Windows için [pg-lock-check.exe](https://github.com/osmantugraseker35-lab/pg-lock-check/releases/latest/download/pg-lock-check.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
 
 ## VS Code ve Visual Studio
 
