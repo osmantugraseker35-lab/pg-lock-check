@@ -58,6 +58,9 @@ export class Tracer {
   private readonly db: Database;
   private transaction = 0;
 
+  /** Açık işlemden önceki şema. Başka bağlantılar işlem bitene kadar bunu görür. */
+  private committed: Catalog | null = null;
+
   constructor(db: Database) {
     this.db = db;
   }
@@ -79,7 +82,9 @@ export class Tracer {
     const statements = split(migration.sql);
     const explicit = statements.some(({ text }) => boundary(text) === 'begin');
     if (migration.transactional && !explicit) {
+      this.committed = before;
       const steps = await this.together(statements);
+      this.committed = null;
       if (steps) return { name: migration.name, steps, before, after: await readCatalog(this.db), forcedOutside: false };
     }
     const steps = await this.apart(statements);
@@ -112,6 +117,7 @@ export class Tracer {
       if (edge === 'begin' || (edge !== null && open)) {
         await this.db.exec(statement.text);
         open = edge === 'begin';
+        this.committed = open ? await readCatalog(this.db) : null;
         if (open) this.transaction++;
         continue;
       }
@@ -136,6 +142,7 @@ export class Tracer {
   }
 
   private async inside(statement: Statement): Promise<Step | null> {
+    if (REPACK_CONCURRENTLY.test(statement.text)) return null;
     const before = await readCatalog(this.db);
     const heldBefore = await this.locks();
     // Boş tabloda planlayıcı hep baştan sona okur. Kapatılınca geriye yalnızca indeksi olmayanlar kalır.
@@ -156,8 +163,8 @@ export class Tracer {
       let table = oid;
       if (relation.table !== null) {
         // Her sorgu tablonun bütün indekslerini de kilitler, tek indeksin kapanması tabloyu kapatır.
-        // Yeni kurulan indeksi ise başkası henüz görmez.
-        if (mode !== 'AccessExclusiveLock' || !before.relations.has(oid)) continue;
+        // Bu işlemde kurulan indeksi ise başkası henüz görmez.
+        if (mode !== 'AccessExclusiveLock' || !(this.committed ?? before).relations.has(oid)) continue;
         table = relation.table;
       }
       const known = held.get(table);
@@ -177,6 +184,8 @@ export class Tracer {
 
   /** `CONCURRENTLY` ve `VACUUM` gibi komutlar kendi işlemlerini açar, kilitleri dışarıdan görünmez. */
   private async outside(statement: Statement): Promise<Step> {
+    // Arka plan işçisi ister, PGlite'ta yok. Şemayı değiştirmediği için atlanabilir.
+    if (REPACK_CONCURRENTLY.test(statement.text)) return { ...this.blank(statement), outside: true };
     const before = await readCatalog(this.db);
     try {
       await this.run(statement.text);
@@ -202,6 +211,8 @@ export class Tracer {
 
   /** Şemada adı geçen ama burada olmayan roller yolda oluşturulur. */
   private async run(sql: string, inTransaction = false): Promise<void> {
+    // Dosyanın kendi kayıt noktaları araya girenin içinde kalmasın.
+    if (/^(savepoint|release|rollback)\b/i.test(sql)) return void (await this.db.exec(sql));
     for (;;) {
       if (inTransaction) await this.db.exec('savepoint kilit');
       try {
@@ -218,10 +229,12 @@ export class Tracer {
   }
 }
 
+const REPACK_CONCURRENTLY = /^repack\s*\([^)]*\bconcurrently\b(?!\s*(false|off|0)\b)/i;
+
 /** İşlem sınırı koyan komutlar. */
 function boundary(sql: string): 'begin' | 'end' | null {
   if (/^(begin|start\s+transaction)\b/i.test(sql)) return 'begin';
-  return /^(commit|end|rollback|abort)\b(?!\s+(to|prepared)\b)/i.test(sql) ? 'end' : null;
+  return /^(commit|end|rollback|abort)\b(?!\s+((work|transaction)\s+)?(to|prepared)\b)/i.test(sql) ? 'end' : null;
 }
 
 function firstWords(sql: string): string {

@@ -111,10 +111,11 @@ const UNTIL: Record<Work['kind'], (table: string) => string> = {
 };
 
 function describe(step: Step, index: number, work: Work[], closed: Step['held'], trace: Trace): { title: string; why: string } {
-  const names = (list: Step['held']): string => list.map(({ table }) => table.name).join(' ve ');
   const worst: Blocked = closed.some(({ mode }) => blocked(mode) === 'okuma-yazma') ? 'okuma-yazma' : 'yazma';
-  const shown = closed.filter(({ mode }) => blocked(mode) === worst);
-  const title = `${names(shown)} ${worst === 'yazma' ? 'yazılamaz' : 'okunamaz ve yazılamaz'}`;
+  // Bu komutun uğraştığı tablo başa, önceki komutlardan kapalı kalanlar sona.
+  const rank = ({ table, here }: Step['held'][number]): number => (work.some((each) => each.table.oid === table.oid) ? 0 : here ? 1 : 2);
+  const shown = closed.filter(({ mode }) => blocked(mode) === worst).sort((a, b) => rank(a) - rank(b));
+  const title = `${list(shown.map(({ table }) => table.name))} ${worst === 'yazma' ? 'yazılamaz' : 'okunamaz ve yazılamaz'}`;
   const { kind, table } = work[0]!;
   let why = `${sqlName(shown[0]!.mode)} kilidi, ${UNTIL[kind](table.name)} bırakılmaz. Süre tablonun büyüklüğüyle uzar.`;
   if (shown.every(({ here }) => !here)) {
@@ -124,12 +125,18 @@ function describe(step: Step, index: number, work: Work[], closed: Step['held'],
   return { title, why };
 }
 
+function list(names: string[]): string {
+  const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} tablo daha`] : names;
+  return new Intl.ListFormat('tr').format(shown);
+}
+
 /** Aynı sonuca tabloyu kapatmadan varan komutlar. */
 function repair(step: Step, trace: Trace, carried: boolean): Fix {
   const own = alternative(step, trace);
-  if (!carried) return own;
-  // Kilit önceki komuttan kalma. Komut tek başınayken de tabloyu kapatıyorsa karşılığı yine gerekir.
-  return own.steps.length > 0 ? own : { steps: [], note: 'Bu komutu ayrı bir işleme, yani ayrı bir dosyaya al.', replaces: false };
+  if (own.steps.length > 0 || own.note) return own;
+  // Kilit önceki komuttan kalmaysa komutu ayırmak yeter. Baştan yazan komut ise kilidi tek başınayken de ister.
+  const enough = carried && step.work.every(({ kind }) => kind !== 'yeniden-yazma');
+  return { ...own, note: enough ? 'Bu komutu ayrı bir işleme, yani ayrı bir dosyaya al.' : 'Bu komutu ayrı bir işleme al, yükün az olduğu zamanda çalıştır.' };
 }
 
 function alternative(step: Step, trace: Trace): Fix {
@@ -141,7 +148,7 @@ function alternative(step: Step, trace: Trace): Fix {
     return { steps: [], note: 'REFRESH MATERIALIZED VIEW CONCURRENTLY okumayı durdurmaz ama tekil (UNIQUE) bir indeks ister. Önce onu kur.', replaces: false };
   }
   if (/^reindex\b/i.test(text)) return { steps: [`${text.replace(/^(reindex\s+(?:\([^)]*\)\s*)?(?:table|index|schema|database)\s+)/i, (kept: string) => `${kept.toUpperCase()}CONCURRENTLY `)};`], note: null, replaces: true };
-  if (/^(vacuum|cluster)\b/i.test(text)) return { steps: [], note: 'Yer açmak için çoğu zaman sıradan VACUUM yeter. Dosyanın gerçekten küçülmesi gerekiyorsa pg_repack tabloyu kapatmadan yapar.', replaces: false };
+  if (/^(vacuum|cluster|repack)\b/i.test(text)) return { steps: [], note: 'Yer açmak için çoğu zaman sıradan VACUUM yeter. Dosyanın gerçekten küçülmesi ya da sıralanması gerekiyorsa Postgres 19\'da REPACK (CONCURRENTLY), öncekilerde pg_repack eklentisi tabloyu yalnızca sonda kısa süre kapatır. Tabloda birincil anahtar olmalı.', replaces: false };
   if (/\battach\s+partition\b/i.test(text)) {
     return { steps: [], note: 'Önce bağlanacak tabloya sınırını anlatan bir CHECK ekle (NOT VALID, sonra VALIDATE CONSTRAINT). Postgres kısıtı görünce tabloyu yeniden okumaz.', replaces: false };
   }
@@ -179,7 +186,7 @@ function alternative(step: Step, trace: Trace): Fix {
     } else if (change.kind === 'sütun-ekle' && change.column.default !== null && !change.column.computed && !/\bnextval\(/.test(change.column.default)) {
       const { name, type, default: value } = change.column;
       steps.push(`ALTER TABLE ${table.name} ADD COLUMN ${name} ${type};`, `ALTER TABLE ${table.name} ALTER COLUMN ${name} SET DEFAULT ${value};`);
-      notes.push('Varsayılan değer her satır için ayrı hesaplandığından tablo baştan yazılıyor. Eski satırları sonra parça parça doldur.');
+      notes.push(`Varsayılan değer her satır için ayrı hesaplandığından tablo baştan yazılıyor. Eski satırları sonra parça parça doldur${change.column.notNull ? ', en son sütunu zorunlu yap' : ''}.`);
       left++;
     } else if (change.kind === 'sütun-ekle') {
       if (step.changes.length === 1) notes.push('Sütunu önce boş ekle, eski satırları parça parça doldur, üretimi ve kısıtları sonra ekle.');
@@ -189,7 +196,6 @@ function alternative(step: Step, trace: Trace): Fix {
     }
   }
   if (steps.length > 0 && left > 0 && notes.length === 0) notes.push('Komuttaki öbür değişiklikler ayrı bir komut olarak kalabilir.');
-  if (steps.length === 0 && notes.length === 0) notes.push('Bu komutu ayrı bir işleme al, yükün az olduğu zamanda çalıştır.');
   return { steps, note: notes.join(' ') || null, replaces: steps.length > 0 && left === 0 };
 }
 

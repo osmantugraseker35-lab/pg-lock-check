@@ -21,6 +21,8 @@ refresh materialized view ozet;
 `;
 
 export interface Scenario {
+  /** Aynı işlemde önceden çalışanlar. */
+  first?: string[];
   sql: string;
   /** Komut sürerken tabloların durumu. Yazılmayan tablo açık kalır. */
   closed: Record<string, 'yazma' | 'okuma-yazma'>;
@@ -68,4 +70,10 @@ export const SCENARIOS: Scenario[] = [
   { sql: `update siparis set durum = 'eski'`, closed: {}, work: { siparis: 'tarama' } },
   { sql: `update siparis set durum = 'eski' where musteri_id = 5`, closed: {} },
   { sql: 'delete from urun where ad is null', closed: {}, work: { urun: 'tarama' } },
+  // Aynı işlemde art arda gelenler
+  { first: ['create index siparis_tutar on siparis (tutar)'], sql: 'create index urun_ad on urun (ad)', closed: { siparis: 'yazma', urun: 'yazma' }, work: { urun: 'indeks' } },
+  { first: ['create index siparis_tutar on siparis (tutar)'], sql: 'drop index siparis_tutar', closed: { siparis: 'okuma-yazma' } },
+  { first: ['reindex index siparis_musteri'], sql: 'select 1', closed: { siparis: 'okuma-yazma' } },
+  { first: ['alter table siparis add column kargo text'], sql: 'create index siparis_kargo on siparis (kargo)', closed: { siparis: 'okuma-yazma' }, work: { siparis: 'indeks' } },
+  { first: ['create index siparis_tutar on siparis (tutar)', 'savepoint a', 'alter table siparis add column kargo text', 'rollback to savepoint a'], sql: 'select 1', closed: { siparis: 'yazma' } },
 ];

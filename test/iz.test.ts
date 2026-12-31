@@ -7,9 +7,9 @@ import { SCENARIOS } from './senaryolar.ts';
 for (const filled of [false, true]) {
   test(`kilitler ve iş, ${filled ? 'dolu' : 'boş'} tablolarda`, async (t) => {
     const db = await database(t, filled);
-    for (const { sql, closed, work = {} } of SCENARIOS) {
-      await t.test(sql, async () => {
-        const step = await attempt(db, sql);
+    for (const { first = [], sql, closed, work = {} } of SCENARIOS) {
+      await t.test([...first, sql].join('; '), async () => {
+        const step = await attempt(db, [...first, sql]);
         assert.equal(step.error, null);
         const now = closedIn(step);
         // Adı değişen tablo yeni adıyla görünür.

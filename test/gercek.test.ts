@@ -7,8 +7,8 @@ import { after, test } from 'node:test';
 
 import pg from 'pg';
 
-import { type Database, type Step, Tracer } from '../src/trace.ts';
-import { closedIn, workIn } from './ortak.ts';
+import type { Database } from '../src/trace.ts';
+import { closedIn, lastStep, workIn } from './ortak.ts';
 import { ROWS, SCENARIOS, SCHEMA } from './senaryolar.ts';
 
 const url = process.env.PG_URL;
@@ -25,7 +25,6 @@ test('gerçek Postgres', { skip: !url }, async (t) => {
   await application.query(`set lock_timeout = '150ms'`);
 
   const db: Database = { exec: (sql) => migrating.query(sql), query: async <T>(sql: string, params?: unknown[]) => ({ rows: (await migrating.query(sql, params)).rows as T[] }) };
-  const inside = (sql: string): Promise<Step | null> => (new Tracer(db) as unknown as { inside(statement: object): Promise<Step | null> }).inside({ text: sql, line: 1, comment: '' });
   const waits = async (sql: string): Promise<boolean> => {
     try {
       await application.query(sql);
@@ -36,11 +35,11 @@ test('gerçek Postgres', { skip: !url }, async (t) => {
     }
   };
 
-  for (const { sql, closed, work = {} } of SCENARIOS) {
-    await t.test(sql, async () => {
+  for (const { first = [], sql, closed, work = {} } of SCENARIOS) {
+    await t.test([...first, sql].join('; '), async () => {
       await migrating.query('begin');
       try {
-        const step = (await inside(sql))!;
+        const step = await lastStep(db, [...first, sql]);
         assert.equal(step.error, null);
         const seen: Record<string, string> = {};
         for (const table of TABLES) {

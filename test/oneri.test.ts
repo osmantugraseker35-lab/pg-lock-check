@@ -24,7 +24,7 @@ const closing = (trace: Trace): string[] => judge(trace).filter(({ level }) => l
 
 test('yerine geçen her öneri aynı şemaya tabloyu kapatmadan varır', async (t) => {
   let tried = 0;
-  const heavy = SCENARIOS.filter(({ closed, work }) => work && Object.keys(closed).length > 0);
+  const heavy = SCENARIOS.filter(({ first, closed, work }) => !first && work && Object.keys(closed).length > 0);
   await Promise.all([0, 1, 2].map(async (part) => {
     for (const { sql } of heavy.filter((_, i) => i % 3 === part)) {
       const direct = await database(t, true);
@@ -107,4 +107,25 @@ test('şemada adı geçen roller oluşturulur', async (t) => {
   await new Tracer(db).apply({ name: 'sema.sql', sql: 'alter table siparis owner to "Uygulama"; grant select on siparis to okuyan;' });
   const trace = await run(db, 'grant select on musteri to yeni_rol;');
   assert.equal(trace.steps[0]!.error, null);
+});
+
+test('öneri, kilidi komutun kendisi mi yoksa öncekiler mi istedi diye ayırır', async (t) => {
+  const db = await database(t);
+  const found = judge(await run(db, `
+    set lock_timeout = '2s';
+    alter table musteri add column a int;
+    alter table urun add column a int;
+    alter table siparis add column a int;
+    delete from siparis where adres is null;
+    cluster siparis using siparis_musteri;`)).filter(({ code }) => code === 'uzun-kilit');
+  assert.deepEqual(found.map(({ title }) => title), Array(2).fill('siparis, musteri ve urun okunamaz ve yazılamaz'));
+  assert.match(found[0]!.fix!.note!, /ayrı bir dosyaya al\.$/);
+  assert.match(found[1]!.fix!.note!, /REPACK \(CONCURRENTLY\)/);
+});
+
+test('REPACK (CONCURRENTLY) işlem dışına alınır, sonrası denetlenir', async (t) => {
+  const db = await database(t);
+  const trace = await run(db, 'repack (concurrently) siparis; alter table urun alter column kod set not null;');
+  assert.deepEqual(trace.steps.map(({ outside, error }) => [outside, error]), [[true, null], [false, null]]);
+  assert.deepEqual(judge(trace).map(({ code }) => code), ['işlem-dışı', 'uzun-kilit', 'bekleme']);
 });

@@ -2,6 +2,7 @@ import type { TestContext } from 'node:test';
 
 import { PGlite } from '@electric-sql/pglite';
 
+import { type Catalog, readCatalog } from '../src/catalog.ts';
 import { blocked, type Blocked } from '../src/locks.ts';
 import { type Database, type Step, Tracer } from '../src/trace.ts';
 import { ROWS, SCHEMA } from './senaryolar.ts';
@@ -22,13 +23,20 @@ export async function database(t: TestContext, filled = false): Promise<PGlite> 
   return db;
 }
 
-/** Denenip geri alınan tek komut. */
-export async function attempt(db: Database, sql: string): Promise<Step> {
-  const tracer = new Tracer(db);
-  await db.exec('begin; savepoint once');
+/** Komutları açık işlemde sırayla çalıştırır, sonuncunun izini verir. `trace` işlemi kapattığı için iç adım çağrılır. */
+export async function lastStep(db: Database, statements: string[]): Promise<Step> {
+  const tracer = new Tracer(db) as unknown as { committed: Catalog; inside(statement: object): Promise<Step | null> };
+  tracer.committed = await readCatalog(db);
+  let step: Step | null = null;
+  for (const text of statements) step = await tracer.inside({ text, line: 1, comment: '' });
+  return step!;
+}
+
+/** Denenip geri alınan komutlar. */
+export async function attempt(db: Database, statements: string[]): Promise<Step> {
+  await db.exec('begin');
   try {
-    // `trace` kendi işlemini açar, burada geri alabilmek için iç adım çağrılır.
-    return (await (tracer as unknown as { inside(statement: object): Promise<Step | null> }).inside({ text: sql, line: 1, comment: '' }))!;
+    return await lastStep(db, statements);
   } finally {
     await db.exec('rollback');
   }
