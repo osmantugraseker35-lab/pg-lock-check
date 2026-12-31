@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: 24
       - run: npm ci && npm run sayfa
+      # Projenin kendi testleri geçmeden yayın yapılmaz.
+      - run: npm test
       - run: cargo test --release --locked && cargo build --release --locked
         working-directory: masaustu
       - name: Yayınla
