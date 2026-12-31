@@ -86,3 +86,15 @@ test('yanlış kullanım ve bozuk eski dosya', (t) => {
   assert.equal(broken.status, 2);
   assert.match(broken.stderr, /m\/1\.sql:1: /);
 });
+
+
+test('sıkı kip yalnız uyarı varsa da başarısız olur', (t) => {
+  const path = folder(t, { '1.sql': FILES['m/V1__ilk.sql'], '2.sql': 'update a set n = 5;' });
+  const normal = run(path, '.', '--son', '1');
+  assert.equal(normal.status, 0, normal.stderr);
+  assert.match(normal.stdout, /UYAR/);
+  const strict = run(path, '.', '--son', '1', '--siki');
+  assert.equal(strict.status, 1);
+  assert.equal(strict.stdout, normal.stdout);
+  assert.equal(run(path, '1.sql', '--siki').status, 0);
+});

@@ -17,6 +17,7 @@ const USAGE = `Kullanım: kilit <dosya ya da klasör>... [seçenekler]
   --sema <dosya>   önce kurulacak şema (pg_dump --schema-only çıktısı)
   --yeni <dal>     yalnızca bu daldan sonra eklenen dosyaları denetle, ötekileri önce çalıştır
   --son <sayı>     yalnızca son dosyaları denetle, ötekileri önce çalıştır
+  --siki           uyarılarda da çıkış kodu 1 döndür
   --islemsiz       taşıma aracı dosyayı tek işlemde çalıştırmıyorsa
   --bicim <ad>     metin, github ya da json (GitHub Actions içinde varsayılan github)
 
@@ -30,7 +31,7 @@ async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-      sema: { type: 'string' }, yeni: { type: 'string' }, son: { type: 'string' }, islemsiz: { type: 'boolean', default: false },
+      siki: { type: 'boolean', default: false }, sema: { type: 'string' }, yeni: { type: 'string' }, son: { type: 'string' }, islemsiz: { type: 'boolean', default: false },
       bicim: { type: 'string', default: process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'metin' }, help: { type: 'boolean', short: 'h' },
     },
   });
@@ -73,7 +74,7 @@ async function main(): Promise<void> {
   await db.close();
   const output = FORMATS[values.bicim as keyof typeof FORMATS](checked);
   if (output) console.log(output);
-  if (checked.some(({ findings }) => findings.some(({ level }) => level === 'dur'))) process.exitCode = 1;
+  if (checked.some(({ findings }) => findings.some(({ level }) => level === 'dur' || (values.siki && level === 'uyar')))) process.exitCode = 1;
 }
 
 try {

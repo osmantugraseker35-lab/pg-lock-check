@@ -94,3 +94,11 @@ PG_URL=postgres://... node --test test/gercek.test.ts    # public şemasını si
 **In English:** kilit runs your Postgres migrations inside an embedded Postgres (PGlite) and reports which tables each statement really locks, rewrites or scans, and until when. It reads `pg_locks` and the statistics counters instead of matching SQL patterns, then suggests an online equivalent built from the catalog. The predictions are checked in CI against real Postgres 14 to 19 with a second connection. Messages are in Turkish.
 
 MIT. PGlite Apache 2.0, Overpass yazı tipi OFL 1.1 lisanslıdır.
+
+## CI eşiği
+
+`kilit migrations --siki` hem DUR hem UYAR bulgularında 1 döndürür. BİLGİ tek başına işi durdurmaz. Varsayılan eşik DUR olarak kalır. Rapor içeriği değişmez.
+
+## Sorumluluk reddi
+
+Yazılım ve belgeler hata içerebilir. Önemli işlemlerden önce sonuçları doğrulayın ve verilerinizi yedekleyin. Hatalı hesaplama, eksik veya yanlış sonuç, veri kaybı, kullanım hatası ya da bu içeriklerin kullanımından doğabilecek diğer zararlar için yürürlükteki hukukun izin verdiği ölçüde hiçbir sorumluluk kabul etmiyorum.
