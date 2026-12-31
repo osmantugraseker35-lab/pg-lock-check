@@ -8,6 +8,13 @@ Postgres taşıma dosyasının hangi tabloyu, ne zamana kadar kapattığını do
 
 `ALTER TABLE ... ADD COLUMN` anında biter ama aldığı kilit işlemin sonuna kadar durur. Aynı dosyada arkasından gelen `CREATE INDEX` on dakika sürerse tablo on dakika okunamaz. Dosyaya bakınca bu görünmez, test veritabanı boş olduğu için orada da fark edilmez.
 
+## VS Code ve Visual Studio
+
+Taşımayı içeren .sql dosyasını aç. Komut boş bir PostgreSQL üzerinde çalışır. Gereken tablo tanımlarını dosyaya ekle. Node.js 24+ gerekir.
+
+- **VS Code** için [VSIX paketini indir](https://github.com/osmantugraseker35-lab/editor-araclari/releases/latest/download/Editor-Araclari.vsix). Eklentiler menüsünde **Install from VSIX** ile kur. Dosyada sağ tıkla ve **Kilit: PostgreSQL kilitlerini denetle** komutunu seç.
+- **Visual Studio 2022 veya 2026** için [ZIP paketini indir](https://github.com/osmantugraseker35-lab/editor-araclari/releases/latest/download/VisualStudio.zip) ve sabit bir klasöre çıkar. **Araçlar → Harici Araçlar** altında Kilit komutunu [kurulum kılavuzundaki](https://github.com/osmantugraseker35-lab/editor-araclari#readme) ayarlarla ekle. Dosyayı kaydedip **Araçlar → Kilit** ile çalıştır.
+
 ## Kullanım
 
 ```sh
