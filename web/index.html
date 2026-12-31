@@ -17,13 +17,42 @@
     <meta name="theme-color" content="#e7e9e8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#17191b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 4h16v7H0z' fill='%23fff'/%3E%3Cpath d='M0 11 7 4h4l-7 7zM8 11l7-7h1v3l-4 4zM0 4h3L0 7z' fill='%23d93f0b'/%3E%3C/svg%3E" />
+    <script>
+      // Tema: seçim yoksa sistem ayarı geçerli. Sayfa çizilmeden uygulanır.
+      (() => {
+        const root = document.documentElement, key = 'kilit-tema', system = matchMedia('(prefers-color-scheme: dark)');
+        try {
+          const saved = localStorage.getItem(key);
+          if (saved === 'koyu' || saved === 'acik') root.dataset.tema = saved;
+        } catch {}
+        const dark = () => (root.dataset.tema ? root.dataset.tema === 'koyu' : system.matches);
+        addEventListener('DOMContentLoaded', () => {
+          const button = document.getElementById('tema');
+          const write = () => {
+            const [toDark, toLight] = root.lang === 'en' ? ['Dark theme', 'Light theme'] : ['Koyu tema', 'Açık tema'];
+            button.textContent = dark() ? toLight : toDark;
+            if (!root.dataset.tema) return;
+            for (const meta of document.querySelectorAll('meta[name=theme-color]')) meta.content = getComputedStyle(document.body).backgroundColor;
+          };
+          button.onclick = () => {
+            root.dataset.tema = dark() ? 'acik' : 'koyu';
+            try { localStorage.setItem(key, root.dataset.tema); } catch {}
+            write();
+            dispatchEvent(new Event('tema'));
+          };
+          system.addEventListener('change', write);
+          button.hidden = false;
+          write();
+        });
+      })();
+    </script>
     <link rel="stylesheet" href="sayfa.css" />
   </head>
   <body>
     <header>
       <h1>kilit</h1>
       <p>Postgres taşıması çalışırken hangi tablo kapanır, ne zaman açılır? SQL, bu sekmenin içindeki gerçek bir Postgres'te çalışır. Hiçbir yere gönderilmez.</p>
-      <a href="https://github.com/osmantugraseker35-lab/kilit">Kaynak kodu ve komut satırı</a>
+      <a href="https://github.com/osmantugraseker35-lab/kilit">Kaynak kodu ve komut satırı</a><button type="button" id="tema" hidden></button>
       <details class="editor">
         <summary>VS Code ve Visual Studio’da kullan</summary>
         <p class="editor-info">Taşımayı içeren .sql dosyasını aç. Komut boş bir PostgreSQL üzerinde çalışır. Gereken tablo tanımlarını dosyaya ekle. Node.js 24+ gerekir.</p>
