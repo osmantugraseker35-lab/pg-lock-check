@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>kilit: Postgres taşıması hangi tabloyu kapatır</title>
+    <title>PG Lock Check</title>
     <meta name="description" content="Taşıma SQL'ini tarayıcıdaki gerçek bir Postgres'te çalıştırır, hangi tablonun ne zaman okunamaz ya da yazılamaz olduğunu gösterir." />
     <link rel="canonical" href="https://osmantugraseker35-lab.github.io/kilit/" />
     <meta property="og:type" content="website" />
@@ -93,5 +93,70 @@
     </main>
     <noscript>Postgres tarayıcıda çalıştığı için JavaScript gerekiyor.</noscript>
     <script type="module" src="sayfa.js"></script>
-  </body>
+  <script>
+(() => {
+    const key = 'pg-lock-check:language';
+    const url = new URL(location.href);
+    const requested = url.searchParams.get('lang');
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    const lang = (requested === 'en' || requested === 'tr' ? requested : saved) === 'tr' ? 'tr' : 'en';
+    document.documentElement.lang = lang;
+    const labels = {
+  "kilit: Postgres taşıması hangi tabloyu kapatır": "PG Lock Check",
+  "kilit": "PG Lock Check",
+  "Postgres taşıması çalışırken hangi tablo kapanır, ne zaman açılır? SQL, bu sekmenin içindeki gerçek bir Postgres'te çalışır. Hiçbir yere gönderilmez.": "See which tables a migration locks and when it releases them. SQL runs locally in a real PostgreSQL instance in this tab.",
+  "Kaynak kodu ve komut satırı": "Source and CLI",
+  "VS Code ve Visual Studio’da kullan": "Use with VS Code and Visual Studio",
+  "Taşımayı içeren .sql dosyasını aç. Komut boş bir PostgreSQL üzerinde çalışır. Gereken tablo tanımlarını dosyaya ekle. Node.js 24+ gerekir.": "Open your migration .sql file. Include table definitions because the database starts empty. Requires Node.js 24+.",
+  "VS Code’da sağ tıkla ve “Kilit: PostgreSQL kilitlerini denetle” komutunu seç. Visual Studio’da Araçlar → Harici Araçlar menüsüne Kilit komutunu ekle.": "Right-click in VS Code and choose “Kilit: PostgreSQL kilitlerini denetle”. In Visual Studio, add Kilit under Tools → External Tools.",
+  "Kurulum": "Installation",
+  "Örnek": "Example",
+  "Bağlantısını kopyala": "Copy link",
+  "Taşıma dosyası": "Migration file",
+  "Dosya tek işlemde çalışsın": "Use a single transaction",
+  "Var olan şema": "Existing schema",
+  "Şemayı dosyadan aç": "Open schema file",
+  "Yol durumu": "Lock status",
+  "Postgres iniyor": "Downloading PostgreSQL",
+  "Açık": "Unlocked",
+  "Okunur, yazılamaz": "Read only",
+  "Okunamaz, yazılamaz": "Reads and writes blocked",
+  "Postgres tarayıcıda çalıştığı için JavaScript gerekiyor.": "Enable JavaScript to run PostgreSQL locally.",
+  "İndirilen": "Downloaded",
+  "Koyu tema": "Dark theme",
+  "Açık tema": "Light theme"
+};
+    if (lang === 'en') {
+      const translate = value => {
+        const text = value.trim();
+        return Object.hasOwn(labels, text) ? value.replace(text, () => labels[text]) : value;
+      };
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement.closest('script,style,pre,code,textarea,[contenteditable]')) node.data = translate(node.data);
+      }
+      for (const attr of ['aria-label','title','placeholder','data-koyu','data-acik']) {
+        for (const el of document.querySelectorAll('[' + attr + ']')) el.setAttribute(attr, translate(el.getAttribute(attr)));
+      }
+    }
+    const theme = document.querySelector('#tema, button.tema, #theme');
+    if (!theme) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = theme.classList.contains('plain') ? 'plain' : 'language-switch';
+    button.textContent = lang === 'en' ? 'Türkçe' : 'English';
+    button.lang = lang === 'en' ? 'tr' : 'en';
+    button.onclick = () => {
+      const next = button.lang;
+      try { localStorage.setItem(key, next); } catch {}
+      const current = new URL(location.href);
+      current.searchParams.set('lang', next);
+      location.assign(current.href);
+    };
+    theme.before(button);
+  })();
+</script>
+</body>
 </html>

@@ -1,2 +1,2 @@
-kilit
+PG Lock Check
 ../dist/sayfa

@@ -57,7 +57,7 @@ function receive(reply: Reply): void {
     progress.max = reply.total;
     progress.value = reply.loaded;
     const megabytes = (bytes: number): string => (bytes / 1e6).toLocaleString('tr', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    status.textContent = reply.loaded < reply.total ? `Postgres iniyor: ${megabytes(reply.loaded)} / ${megabytes(reply.total)} MB` : 'Postgres açılıyor';
+    status.textContent = reply.loaded < reply.total ? `Postgres iniyor: ${megabytes(reply.loaded)} / ${megabytes(reply.total)} MB` : (document.documentElement.lang === "en" ? "Starting PostgreSQL" : 'Postgres açılıyor');
   } else if (reply.kind === 'hazır') {
     ready = true;
     progress.hidden = true;
@@ -74,11 +74,11 @@ function receive(reply: Reply): void {
 }
 
 function summary({ steps }: Trace, findings: Finding[]): string {
-  if (steps.length === 0) return 'Taşıma dosyası boş.';
+  if (steps.length === 0) return (document.documentElement.lang === "en" ? "The migration file is empty." : 'Taşıma dosyası boş.');
   if (steps.at(-1)!.error) return 'Dosya hata verdi, bu yüzden hiçbir değişikliği kalıcı olmaz.';
   const stops = findings.filter(({ level }) => level === 'dur').length;
   if (stops > 0) return `${stops} komut tabloyu büyüklüğüyle uzayan bir süre kapatıyor ya da dolu tabloda hata veriyor.`;
-  return findings.length > 0 ? 'Uzun süren kapanma yok. Yine de bakılacak yerler var.' : 'Uzun süren kapanma yok.';
+  return findings.length > 0 ? 'Uzun süren kapanma yok. Yine de bakılacak yerler var.' : (document.documentElement.lang === "en" ? "No long-running locks." : 'Uzun süren kapanma yok.');
 }
 
 function show(result: { trace: Trace; findings: Finding[] } | null, message: string): void {
@@ -144,7 +144,7 @@ function describe(step: Step, findings: Finding[]): HTMLElement {
     if (fix?.steps.length) box.append(make('pre', 'oneri', fix.steps.join('\n')));
     if (fix?.note) box.append(make('p', '', fix.note));
     if (fix?.replaces) {
-      const button = make('button', '', 'Bununla değiştir');
+      const button = make('button', '', (document.documentElement.lang === "en" ? "Replace with this" : 'Bununla değiştir'));
       button.type = 'button';
       button.addEventListener('click', () => replace(step, fix.steps));
       box.append(button);
@@ -246,9 +246,9 @@ share.addEventListener('click', async () => {
   const label = share.textContent;
   try {
     await navigator.clipboard.writeText(location.href);
-    share.textContent = 'Kopyalandı';
+    share.textContent = (document.documentElement.lang === "en" ? "Copied" : 'Kopyalandı');
   } catch {
-    share.textContent = 'Adres çubuğundan kopyala';
+    share.textContent = (document.documentElement.lang === "en" ? "Copy from the address bar" : 'Adres çubuğundan kopyala');
   }
   setTimeout(() => (share.textContent = label), 2000);
 });
