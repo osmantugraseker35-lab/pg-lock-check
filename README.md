@@ -8,6 +8,10 @@ Postgres taşıma dosyasının hangi tabloyu, ne zamana kadar kapattığını do
 
 `ALTER TABLE ... ADD COLUMN` anında biter ama aldığı kilit işlemin sonuna kadar durur. Aynı dosyada arkasından gelen `CREATE INDEX` on dakika sürerse tablo on dakika okunamaz. Dosyaya bakınca bu görünmez, test veritabanı boş olduğu için orada da fark edilmez.
 
+## İndir
+
+Windows için [kilit.exe](https://github.com/osmantugraseker35-lab/kilit/releases/latest/download/kilit.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
+
 ## VS Code ve Visual Studio
 
 Taşımayı içeren .sql dosyasını aç. Komut boş bir PostgreSQL üzerinde çalışır. Gereken tablo tanımlarını dosyaya ekle. Node.js 24+ gerekir.
