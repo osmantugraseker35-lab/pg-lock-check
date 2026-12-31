@@ -22,12 +22,18 @@
           <label for="ornek">Örnek</label>
           <select id="ornek"></select>
         </div>
+        <div class="dugmeler" id="dugmeler">
+          <button type="button" id="paylas">Bağlantısını kopyala</button>
+        </div>
         <label for="tasima">Taşıma dosyası</label>
         <textarea id="tasima" spellcheck="false" autocapitalize="off" rows="9"></textarea>
         <label class="tek"><input type="checkbox" id="tek" checked /> Dosya tek işlemde çalışsın</label>
-        <label for="sema">Var olan şema</label>
+        <div class="dugmeler">
+          <label for="sema">Var olan şema</label>
+          <button type="button" id="sema-ac" title="pg_dump --schema-only çıktısı olabilir">Şemayı dosyadan aç</button>
+          <input type="file" id="sema-dosya" accept=".sql,.txt,text/plain" hidden />
+        </div>
         <textarea id="sema" spellcheck="false" autocapitalize="off" rows="12"></textarea>
-        <button type="button" id="paylas">Bağlantısını kopyala</button>
       </form>
       <section aria-labelledby="baslik">
         <h2 id="baslik">Yol durumu</h2>

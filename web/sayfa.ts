@@ -3,6 +3,7 @@ import type { Finding } from '../src/judge.ts';
 import { type Blocked, blocked } from '../src/locks.ts';
 import type { Step, Trace } from '../src/trace.ts';
 import type { Reply, Request } from './isci.ts';
+import { keeper } from './kayitlar.ts';
 import { SAMPLES, SCHEMA } from './ornekler.ts';
 
 const find = <T extends HTMLElement>(id: string): T => document.querySelector<T>(`#${id}`)!;
@@ -68,7 +69,7 @@ function receive(reply: Reply): void {
     clearTimeout(timer);
     asked = false;
     if (reply.kind === 'şema-hatası') show(null, `Var olan şema kurulamadı. ${reply.message}`);
-    else show(reply, summary(reply.trace, reply.findings));
+    else show(reply, summary(reply.trace, reply.findings) + (reply.missing.length > 0 ? ` Bu sayfada bulunmayan eklenti atlandı: ${reply.missing.join(', ')}.` : ''));
   }
 }
 
@@ -181,14 +182,60 @@ async function unpack(hash: string): Promise<boolean> {
 }
 
 sample.append(...SAMPLES.map(([name], i) => new Option(name, String(i))));
-sample.addEventListener('change', () => {
-  [migration.value, schema.value, single.checked] = [SAMPLES[Number(sample.value)]![1], SCHEMA, true];
+/** Seçim kutusunda duran örnek. Elle yazılınca sonuncusu, "Kendi dosyan". */
+let chosen = '0';
+const own = (): void => {
+  sample.selectedIndex = SAMPLES.length - 1;
+  chosen = sample.value;
+};
+
+interface Work {
+  sql: string;
+  schema: string;
+  single: boolean;
+}
+
+const kept = keeper<Work>({
+  key: 'kilit',
+  extension: '.sql',
+  accept: '.sql,.txt,text/plain',
+  suggest: 'taşıma',
+  current: () => ({ sql: migration.value, schema: schema.value, single: single.checked }),
+  open: (work) => {
+    [migration.value, schema.value, single.checked] = [work.sql, work.schema, work.single];
+    own();
+    run();
+  },
+  toFile: ({ sql }) => sql,
+  fromFile: (sql) => ({ sql, schema: schema.value, single: single.checked }),
+});
+find('dugmeler').prepend(...kept.buttons);
+
+const schemaFile = find<HTMLInputElement>('sema-dosya');
+find('sema-ac').addEventListener('click', () => schemaFile.click());
+schemaFile.addEventListener('change', async () => {
+  const text = await schemaFile.files?.[0]?.text();
+  schemaFile.value = '';
+  if (text === undefined) return;
+  schema.value = text;
+  own();
   run();
+});
+
+sample.addEventListener('change', () => {
+  const wanted = sample.value;
+  sample.value = chosen;
+  kept.leave(() => {
+    chosen = sample.value = wanted;
+    [migration.value, schema.value, single.checked] = [SAMPLES[Number(wanted)]![1], SCHEMA, true];
+    kept.forget();
+    run();
+  });
 });
 let typing: ReturnType<typeof setTimeout> | undefined;
 for (const field of [migration, schema]) {
   field.addEventListener('input', () => {
-    sample.selectedIndex = SAMPLES.length - 1;
+    own();
     clearTimeout(typing);
     typing = setTimeout(run, 400);
   });
@@ -206,5 +253,9 @@ share.addEventListener('click', async () => {
   setTimeout(() => (share.textContent = label), 2000);
 });
 
-if (!(location.hash.length > 1 && (await unpack(location.hash.slice(1))))) [migration.value, schema.value] = [SAMPLES[0]![1], SCHEMA];
+if (location.hash.length > 1 && (await unpack(location.hash.slice(1)))) own();
+else {
+  [migration.value, schema.value] = [SAMPLES[0]![1], SCHEMA];
+  kept.forget();
+}
 run();

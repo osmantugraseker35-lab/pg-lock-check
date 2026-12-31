@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { extensionNames, withoutExtensions } from '../src/extensions.ts';
 import { forward, split } from '../src/split.ts';
 import { database } from './ortak.ts';
 
@@ -47,4 +48,11 @@ test('dbmate ve goose dosyalarının ileri kısmı', () => {
   assert.deepEqual(forward('-- migrate:up\nselect 1;\n-- migrate:down\nselect 2;'), { sql: '-- migrate:up\nselect 1;\n', transactional: true });
   assert.equal(forward('-- migrate:up transaction:false\nselect 1;').transactional, false);
   assert.deepEqual(forward('-- +goose NO TRANSACTION\n-- +goose Up\nselect 1;\n-- +goose Down\nselect 2;'), { sql: '-- +goose NO TRANSACTION\n-- +goose Up\nselect 1;\n', transactional: false });
+});
+
+test('bulunmayan eklentinin komutları satırlar kaymadan çıkarılır', () => {
+  const sql = 'create extension if not exists "uuid-ossp";\nCREATE EXTENSION postgis\n  WITH SCHEMA public;\ncomment on extension postgis is \'x\';\nselect 1;';
+  assert.deepEqual(extensionNames(sql), ['uuid-ossp', 'postgis']);
+  const left = split(withoutExtensions(sql, ['postgis'])).filter(({ text }) => text);
+  assert.deepEqual(left.map(({ text, line }) => [text, line]), [['create extension if not exists "uuid-ossp"', 1], ['select 1', 5]]);
 });

@@ -1,4 +1,4 @@
-import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -18,10 +18,15 @@ if (process.argv.includes('--sayfa')) {
     writeFileSync(`${output}/${name}.gz`, packed);
     return [name, packed.length];
   }));
+  // Eklentiler yalnızca şema isteyince iner.
+  const release = fileURLToPath(new URL('.', import.meta.resolve('@electric-sql/pglite/pglite.wasm')));
+  const extensions = readdirSync(release).filter((name) => name.endsWith('.tar.gz')).map((name) => name.slice(0, -'.tar.gz'.length));
+  mkdirSync(`${output}/eklenti`);
+  for (const name of extensions) copyFileSync(`${release}/${name}.tar.gz`, `${output}/eklenti/${name}.tar.gz`);
   await build({
     // PGlite'ın Node'a özgü parçaları ayrı dosyada kalmalı, tarayıcı onları hiç istemez.
     entryPoints: ['web/isci.ts'], outdir: output, bundle: true, splitting: true, chunkNames: 'parca-[hash]', minify: true, format: 'esm', target: 'es2022', platform: 'browser',
-    external: ['node:*', 'fs', 'fs/promises', 'path', 'stream', 'stream/promises', 'util', 'zlib', 'crypto', 'url', 'module', 'ws'], define: { SIZES: JSON.stringify(sizes) },
+    external: ['node:*', 'fs', 'fs/promises', 'path', 'stream', 'stream/promises', 'util', 'zlib', 'crypto', 'url', 'module', 'ws'], define: { SIZES: JSON.stringify(sizes), EXTENSIONS: JSON.stringify(extensions) },
   });
   copyFileSync('web/index.html', `${output}/index.html`);
 }
