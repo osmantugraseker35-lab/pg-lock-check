@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { forward } from './split.ts';
 import type { Migration } from './trace.ts';
@@ -30,11 +30,13 @@ export function readMigration(path: string, transactional: boolean): Migration {
   return { name: path.replaceAll('\\', '/'), sql: file.sql, transactional: transactional && file.transactional };
 }
 
-/** Verilen daldan ayrıldıktan sonra eklenmiş ya da değişmiş dosyalar. */
-export function changedSince(ref: string): Set<string> {
+/** Dosya, verilen daldan ayrıldıktan sonra eklenmiş ya da değişmiş mi? */
+export function changedSince(ref: string): (path: string) => boolean {
   const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const root = git('rev-parse', '--show-toplevel');
   const base = git('merge-base', '--end-of-options', ref, 'HEAD');
   const names = [git('diff', '--name-only', '-z', '--diff-filter=AMR', base), git('ls-files', '--others', '--exclude-standard', '--full-name', '-z', '--', root)];
-  return new Set(names.join('\0').split('\0').filter(Boolean).map((name) => resolve(root, name)));
+  // Git bağlantıları ve Windows'un kısa adlarını (RUNNER~1) çözülmüş verir.
+  const changed = new Set(names.join('\0').split('\0').filter(Boolean).map((name) => realpathSync.native(join(root, name))));
+  return (path) => changed.has(realpathSync.native(path));
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -61,6 +61,9 @@ test('yalnızca daldan sonra eklenenler', (t) => {
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stdout, /^::error file=m\/V3__a\.sql,line=1,title=a\.b doldurulamaz::/m);
   assert.doesNotMatch(result.stdout, /V2__/);
+  const link = join(folder(t, {}), 'baglanti');
+  symlinkSync(path, link, 'junction');
+  assert.equal(run(link, 'm', '--yeni', 'ana', '--bicim', 'github').stdout, result.stdout);
 });
 
 test('pg_dump şeması ve eklenti', (t) => {

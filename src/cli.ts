@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { PGlite } from '@electric-sql/pglite';
@@ -46,7 +45,7 @@ async function main(): Promise<void> {
   if (files.length === 0) throw new Usage('.sql dosyası bulunamadı');
   const changed = values.yeni === undefined ? null : changedSince(values.yeni);
   const from = values.son === undefined ? 0 : files.length - Number(values.son);
-  const checking = files.map((path, i) => (changed ? changed.has(resolve(path)) : i >= from));
+  const checking = files.map((path, i) => (changed ? changed(path) : i >= from));
 
   const migrations = files.map((path) => readMigration(path, !values.islemsiz));
   const schema = values.sema ? { name: values.sema, sql: readFileSync(values.sema, 'utf8') } : null;
