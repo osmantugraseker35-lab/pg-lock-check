@@ -12,7 +12,7 @@ It finds which tables a Postgres migration file locks, and until when, by runnin
 
 `ALTER TABLE ... ADD COLUMN` finishes instantly, but the lock it takes stays until the end of the transaction. If a `CREATE INDEX` further down the same file takes ten minutes, the table cannot be read for ten minutes. You cannot see this by looking at the file, and the test database is empty, so it goes unnoticed there too.
 
-The interface opens in English; the button next to the theme button switches to Turkish. The command line writes in Turkish.
+The interface opens in English; the button next to the theme button switches to Turkish. The command line writes in English; add `--lang tr` for Turkish.
 
 ## Download
 
@@ -37,19 +37,19 @@ npx github:osmantugraseker35-lab/pg-lock-check migrations
 migrations/002_kargo.sql
 
    3  alter table siparis alter column tutar set not null
-      DUR   siparis okunamaz ve yazılamaz
-            ACCESS EXCLUSIVE kilidi, siparis baştan sona okunana kadar bırakılmaz. Süre tablonun
-            büyüklüğüyle uzar.
-            Yerine, her biri ayrı işlemde:
+      STOP  siparis: reads and writes blocked
+            The ACCESS EXCLUSIVE lock is not released until siparis has been scanned. The time grows
+            with the table size.
+            Instead, each in its own transaction:
               ALTER TABLE siparis ADD CONSTRAINT siparis_tutar_dolu CHECK (tutar IS NOT NULL) NOT VALID;
               ALTER TABLE siparis VALIDATE CONSTRAINT siparis_tutar_dolu;
               ALTER TABLE siparis ALTER COLUMN tutar SET NOT NULL;
               ALTER TABLE siparis DROP CONSTRAINT siparis_tutar_dolu;
 
-2 dosya: 1 engel, 0 uyarı, 0 bilgi
+2 files: 1 blocker, 0 warnings, 0 notes
 ```
 
-This says: `DUR` (stop), the table `siparis` cannot be read or written, the ACCESS EXCLUSIVE lock is held until the table has been read from start to end, and the four statements shown, each in its own transaction, do the same without that. The summary line reads 2 files, 1 blocker, 0 warnings, 0 notes.
+This says: `STOP`, the table `siparis` cannot be read or written, the ACCESS EXCLUSIVE lock is held until the table has been read from start to end, and the four statements shown, each in its own transaction, do the same without that. The summary line counts the files, blockers, warnings and notes.
 
 The `.sql` files in the folder are ordered by the number in their names and run from the start. Prisma, Flyway, golang-migrate, dbmate and goose layouts are recognised; rollback files are skipped.
 
@@ -60,8 +60,9 @@ The `.sql` files in the folder are ordered by the number in their names and run 
 | `--son 1` | Check only the last file |
 | `--islemsiz` | If your migration tool does not run the file in one transaction |
 | `--bicim json` | All locks taken and work done |
+| `--lang tr` | Write in Turkish; the default is English |
 
-The exit code is 1 on a `DUR` finding. If you know a table is small, write `-- kilit: tamam` above the statement and it is skipped.
+The exit code is 1 on a `STOP` finding. If you know a table is small, write `-- kilit: tamam` above the statement and it is skipped.
 
 In GitHub Actions the findings appear next to the changed lines:
 
@@ -96,7 +97,7 @@ PGlite has a single connection, so it cannot show that a lock really makes anoth
 
 ## What it cannot know
 
-- How many rows the table has. It may say `DUR` on a table of a hundred rows.
+- How many rows the table has. It may say `STOP` on a table of a hundred rows.
 - Errors that depend on data: a duplicate value in a column to be made unique, text that cannot be converted.
 - Extensions PGlite does not have (such as PostGIS, pgvector). `CREATE EXTENSION` fails.
 - The queries running in production at that moment. How long waiting for the lock takes depends on them, which is what the `lock_timeout` warning is for.
@@ -114,7 +115,7 @@ MIT. PGlite is licensed Apache 2.0, the Overpass font OFL 1.1.
 
 ## CI threshold
 
-`--siki` returns 1 on warnings (`UYAR`) as well as `DUR`. Notes (`BİLGİ`) alone never fail the run. The default threshold stays `DUR`. The report is the same.
+`--siki` returns 1 on warnings (`WARN`) as well as `STOP`. Notes (`INFO`) alone never fail the run. The default threshold stays `STOP`. The report is the same.
 
 ## Disclaimer
 
@@ -181,7 +182,7 @@ Klasördeki `.sql` dosyaları adlarındaki sayıya göre sıralanıp baştan ça
 | `--islemsiz` | Taşıma aracın dosyayı tek işlemde çalıştırmıyorsa |
 | `--bicim json` | Alınan bütün kilitler ve yapılan işler |
 
-`DUR` bulgusu varsa çıkış kodu 1 olur. Küçük olduğunu bildiğin bir tabloda komutun üstüne `-- kilit: tamam` yazarsan o komut geçilir.
+Komut satırı İngilizce yazar, `--lang tr` eklersen Türkçe. `DUR` bulgusu varsa çıkış kodu 1 olur. Küçük olduğunu bildiğin bir tabloda komutun üstüne `-- kilit: tamam` yazarsan o komut geçilir.
 
 GitHub Actions içinde bulgular değişen satırların yanında çıkar:
 

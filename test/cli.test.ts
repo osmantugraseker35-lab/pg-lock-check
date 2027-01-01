@@ -21,7 +21,8 @@ function folder(t: TestContext, files: Record<string, string>): string {
 }
 
 function run(cwd: string, ...args: string[]): { status: number | null; stdout: string; stderr: string } {
-  return spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', NO_COLOR: '1' } });
+  // Var olan denetimler Türkçe çıktıya bakıyor.
+  return spawnSync(process.execPath, [CLI, '--lang', 'tr', ...args], { cwd, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', NO_COLOR: '1' } });
 }
 
 const FILES = {
@@ -97,4 +98,18 @@ test('sıkı kip yalnız uyarı varsa da başarısız olur', (t) => {
   assert.equal(strict.status, 1);
   assert.equal(strict.stdout, normal.stdout);
   assert.equal(run(path, '1.sql', '--siki').status, 0);
+});
+
+test('dil: varsayılan İngilizce', (t) => {
+  const path = folder(t, FILES);
+  const plain = (...args: string[]) => spawnSync(process.execPath, [CLI, ...args], { cwd: path, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', NO_COLOR: '1' } });
+  const english = plain('m');
+  assert.equal(english.status, 1, english.stderr);
+  assert.match(english.stdout, /STOP +a: reads and writes blocked[^]*3 files: 1 blocker, 1 warning, 1 note/);
+  assert.doesNotMatch(english.stdout, /[çğışÇĞİŞ]/);
+  assert.match(plain('m', '--dil=tr').stdout, /3 dosya: 1 engel/);
+  assert.match(plain().stderr, /^Usage: kilit/);
+  assert.match(plain('--lang', 'tr').stderr, /^Kullanım: kilit/);
+  assert.equal(plain('m', '--lang', 'de').status, 2);
+  assert.deepEqual(Object.keys(JSON.parse(plain('m', '--bicim', 'json').stdout)[0]), ['file', 'steps', 'findings']);
 });

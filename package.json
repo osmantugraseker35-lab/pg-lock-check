@@ -9,7 +9,8 @@
     "kilit": "dist/cli.js"
   },
   "files": [
-    "dist/cli.js"
+    "dist/cli.js",
+    "web/metin.js"
   ],
   "engines": {
     "node": ">=22"

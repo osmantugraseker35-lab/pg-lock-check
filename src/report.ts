@@ -1,6 +1,7 @@
 import { styleText } from 'node:util';
 
 import type { Finding, Level } from './judge.ts';
+import type { Lang } from './language.ts';
 import type { Trace } from './trace.ts';
 
 export interface Checked {
@@ -8,9 +9,28 @@ export interface Checked {
   findings: Finding[];
 }
 
-const LABEL: Record<Level, [text: string, style: 'red' | 'yellow' | 'cyan']> = { dur: ['DUR', 'red'], uyar: ['UYAR', 'yellow'], bilgi: ['BİLGİ', 'cyan'] };
+const STYLE: Record<Level, 'red' | 'yellow' | 'cyan'> = { dur: 'red', uyar: 'yellow', bilgi: 'cyan' };
 
-export function asText(checked: Checked[]): string {
+const TEXT = {
+  en: {
+    label: { dur: 'STOP', uyar: 'WARN', bilgi: 'INFO' },
+    instead: 'Instead, each in its own transaction:',
+    suggestion: 'Suggestion:',
+    summary: (files: number, stop: number, warn: number, info: number) => {
+      const many = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+      return `${many(files, 'file')}: ${many(stop, 'blocker')}, ${many(warn, 'warning')}, ${many(info, 'note')}`;
+    },
+  },
+  tr: {
+    label: { dur: 'DUR', uyar: 'UYAR', bilgi: 'BİLGİ' },
+    instead: 'Yerine, her biri ayrı işlemde:',
+    suggestion: 'Öneri:',
+    summary: (files: number, stop: number, warn: number, info: number) => `${files} dosya: ${stop} engel, ${warn} uyarı, ${info} bilgi`,
+  },
+};
+
+export function asText(checked: Checked[], lang: Lang = 'en'): string {
+  const text_ = TEXT[lang];
   const lines: string[] = [];
   for (const { trace, findings } of checked) {
     if (findings.length === 0) continue;
@@ -19,16 +39,15 @@ export function asText(checked: Checked[]): string {
     for (const { level, step, line, title, why, fix } of findings) {
       if (step !== last) lines.push('', `${String(line).padStart(4)}  ${styleText('dim', shorten(trace.steps[step]!.text))}`);
       last = step;
-      const [label, style] = LABEL[level];
-      lines.push(`      ${styleText(style, label.padEnd(5))} ${title}`);
+      lines.push(`      ${styleText(STYLE[level], text_.label[level].padEnd(5))} ${title}`);
       for (const text of wrap(why, 88)) lines.push(`            ${text}`);
-      if (fix?.steps.length) lines.push(`            ${fix.replaces ? 'Yerine, her biri ayrı işlemde:' : 'Öneri:'}`, ...fix.steps.map((each) => `              ${each}`));
+      if (fix?.steps.length) lines.push(`            ${fix.replaces ? text_.instead : text_.suggestion}`, ...fix.steps.map((each) => `              ${each}`));
       if (fix?.note) for (const text of wrap(fix.note, 88)) lines.push(`            ${text}`);
     }
     lines.push('');
   }
   const count = (level: Level): number => checked.reduce((sum, { findings }) => sum + findings.filter((each) => each.level === level).length, 0);
-  lines.push(`${checked.length} dosya: ${count('dur')} engel, ${count('uyar')} uyarı, ${count('bilgi')} bilgi`);
+  lines.push(text_.summary(checked.length, count('dur'), count('uyar'), count('bilgi')));
   return lines.join('\n');
 }
 
