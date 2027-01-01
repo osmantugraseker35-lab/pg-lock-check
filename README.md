@@ -55,12 +55,14 @@ The `.sql` files in the folder are ordered by the number in their names and run 
 
 | Option | |
 | --- | --- |
-| `--sema sema.sql` | Load this schema first; may be the output of `pg_dump --schema-only` |
-| `--yeni origin/main` | Check only the files added after this branch |
-| `--son 1` | Check only the last file |
-| `--islemsiz` | If your migration tool does not run the file in one transaction |
-| `--bicim json` | All locks taken and work done |
+| `--schema schema.sql` | Load this schema first; may be the output of `pg_dump --schema-only` |
+| `--since origin/main` | Check only the files added after this branch |
+| `--last 1` | Check only the last file |
+| `--no-transaction` | If your migration tool does not run the file in one transaction |
+| `--format json` | All locks taken and work done |
 | `--lang tr` | Write in Turkish; the default is English |
+
+The Turkish option names (`--sema`, `--yeni`, `--son`, `--siki`, `--islemsiz`, `--bicim`) still work.
 
 The exit code is 1 on a `STOP` finding. If you know a table is small, write `-- kilit: tamam` above the statement and it is skipped.
 
@@ -78,7 +80,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npx --yes github:osmantugraseker35-lab/pg-lock-check migrations --yeni origin/${{ github.base_ref }}
+      - run: npx --yes github:osmantugraseker35-lab/pg-lock-check migrations --since origin/${{ github.base_ref }}
 ```
 
 ## How it works
@@ -115,7 +117,7 @@ MIT. PGlite is licensed Apache 2.0, the Overpass font OFL 1.1.
 
 ## CI threshold
 
-`--siki` returns 1 on warnings (`WARN`) as well as `STOP`. Notes (`INFO`) alone never fail the run. The default threshold stays `STOP`. The report is the same.
+`--strict` returns 1 on warnings (`WARN`) as well as `STOP`. Notes (`INFO`) alone never fail the run. The default threshold stays `STOP`. The report is the same.
 
 ## Disclaimer
 
@@ -182,7 +184,7 @@ Klasördeki `.sql` dosyaları adlarındaki sayıya göre sıralanıp baştan ça
 | `--islemsiz` | Taşıma aracın dosyayı tek işlemde çalıştırmıyorsa |
 | `--bicim json` | Alınan bütün kilitler ve yapılan işler |
 
-Komut satırı İngilizce yazar, `--lang tr` eklersen Türkçe. `DUR` bulgusu varsa çıkış kodu 1 olur. Küçük olduğunu bildiğin bir tabloda komutun üstüne `-- kilit: tamam` yazarsan o komut geçilir.
+Komut satırı İngilizce yazar, `--lang tr` eklersen Türkçe. Seçeneklerin İngilizce adları da çalışır: `--schema`, `--since`, `--last`, `--strict`, `--no-transaction`, `--format`. `DUR` bulgusu varsa çıkış kodu 1 olur. Küçük olduğunu bildiğin bir tabloda komutun üstüne `-- kilit: tamam` yazarsan o komut geçilir.
 
 GitHub Actions içinde bulgular değişen satırların yanında çıkar:
 

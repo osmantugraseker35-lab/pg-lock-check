@@ -17,19 +17,19 @@ const TEXTS = {
 
   Runs migration files in order against an in-memory Postgres and shows which table each one locks, and how.
 
-  --sema <file>    load this schema first (output of pg_dump --schema-only)
-  --yeni <branch>  check only files added after this branch, run the others first
-  --son <number>   check only the last files, run the others first
-  --siki           exit with 1 on warnings too
-  --islemsiz       if the migration tool does not run a file in one transaction
-  --bicim <name>   metin (text), github or json (github by default inside GitHub Actions)
-  --lang <en|tr>   language of the output (en)
+  --schema <file>    load this schema first (output of pg_dump --schema-only)
+  --since <branch>   check only files added after this branch, run the others first
+  --last <number>    check only the last files, run the others first
+  --strict           exit with 1 on warnings too
+  --no-transaction   if the migration tool does not run a file in one transaction
+  --format <name>    text, github or json (github by default inside GitHub Actions)
+  --lang <en|tr>     language of the output (en)
 
   Exit code is 1 if a statement blocks a table for long or fails, 2 on wrong usage.`,
     missing: (path: string) => `not found: ${path}`,
     format: (name: string) => `unknown format: ${name}`,
-    last: '--son needs a number of 1 or more',
-    both: '--son and --yeni cannot be used together',
+    last: '--last needs a number of 1 or more',
+    both: '--last and --since cannot be used together',
     none: 'no .sql file found',
   },
   tr: {
@@ -61,16 +61,29 @@ const text = TEXTS[lang];
 
 class Usage extends Error {}
 
-const FORMATS = { metin: asText, github: asGithub, json: asJson };
+const FORMATS = { metin: asText, text: asText, github: asGithub, json: asJson };
 
 async function main(): Promise<void> {
-  const { values, positionals } = parseArgs({
+  const parsed = parseArgs({
     allowPositionals: true,
     options: {
-      siki: { type: 'boolean', default: false }, sema: { type: 'string' }, yeni: { type: 'string' }, son: { type: 'string' }, islemsiz: { type: 'boolean', default: false },
-      bicim: { type: 'string', default: process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'metin' }, lang: { type: 'string' }, dil: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+      strict: { type: 'boolean' }, siki: { type: 'boolean' }, schema: { type: 'string' }, sema: { type: 'string' }, since: { type: 'string' }, yeni: { type: 'string' },
+      last: { type: 'string' }, son: { type: 'string' }, 'no-transaction': { type: 'boolean' }, islemsiz: { type: 'boolean' },
+      format: { type: 'string' }, bicim: { type: 'string' }, lang: { type: 'string' }, dil: { type: 'string' }, help: { type: 'boolean', short: 'h' },
     },
   });
+  const { positionals } = parsed;
+  const given = parsed.values;
+  // Türkçe adlar eskisi gibi çalışır.
+  const values = {
+    help: given.help,
+    siki: given.strict ?? given.siki ?? false,
+    sema: given.schema ?? given.sema,
+    yeni: given.since ?? given.yeni,
+    son: given.last ?? given.son,
+    islemsiz: given['no-transaction'] ?? given.islemsiz ?? false,
+    bicim: given.format ?? given.bicim ?? (process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'metin'),
+  };
   if (!(LANGUAGES as readonly string[]).includes(wanted)) throw new Usage(`${wanted}: tr, en`);
   if (values.help) return console.log(text.usage);
   if (positionals.length === 0) throw new Usage();

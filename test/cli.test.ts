@@ -113,3 +113,16 @@ test('dil: varsayılan İngilizce', (t) => {
   assert.equal(plain('m', '--lang', 'de').status, 2);
   assert.deepEqual(Object.keys(JSON.parse(plain('m', '--bicim', 'json').stdout)[0]), ['file', 'steps', 'findings']);
 });
+
+test('İngilizce seçenek adları, eskileriyle aynı', (t) => {
+  const path = folder(t, { ...FILES, 'sema.sql': 'create table z (id int);' });
+  const plain = (...args: string[]) => spawnSync(process.execPath, [CLI, ...args], { cwd: path, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', NO_COLOR: '1' } });
+  const english = plain('m', '--schema', 'sema.sql', '--last', '1', '--strict', '--no-transaction', '--format', 'text');
+  assert.equal(english.stderr, '');
+  assert.equal(english.stdout, plain('m', '--sema', 'sema.sql', '--son', '1', '--siki', '--islemsiz', '--bicim', 'metin').stdout);
+  assert.match(plain('m', '--last', '0').stderr, /^--last needs/);
+  const help = plain('--help').stdout;
+  for (const name of ['--schema', '--since', '--last', '--strict', '--no-transaction', '--format']) assert.ok(help.includes(name), name);
+  assert.doesNotMatch(help, /--(sema|yeni|son|siki|islemsiz|bicim)\b/);
+  assert.match(plain('--help', '--lang', 'tr').stdout, /--sema[^]*--bicim/);
+});
